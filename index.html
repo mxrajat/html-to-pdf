@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>HTML to PDF Converter</title>
+    <!-- Tailwind CSS for fast and clean styling -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- html2pdf.js library for PDF conversion -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+    <style>
+        /* Custom spinner CSS */
+        .loader {
+            border: 3px solid rgba(255, 255, 255, 0.3);
+            border-top: 3px solid #ffffff;
+            border-radius: 50%;
+            width: 18px;
+            height: 18px;
+            animation: spin 1s linear infinite;
+        }
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body class="bg-gray-100 h-screen flex flex-col font-sans">
+
+    <!-- Top Bar with Paste Button -->
+    <header class="bg-white shadow-sm p-4 flex justify-between items-center z-10">
+        <h1 class="text-xl font-bold text-gray-800">HTML to PDF</h1>
+        <button id="pasteBtn" class="flex items-center gap-2 bg-blue-50 text-blue-600 hover:bg-blue-100 px-4 py-2 rounded-md font-medium transition-colors">
+            <!-- Clipboard Icon SVG -->
+            <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="8" y="2" width="8" height="4" rx="1" ry="1"></rect>
+                <path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"></path>
+            </svg>
+            Paste Code
+        </button>
+    </header>
+
+    <!-- Main Content Area -->
+    <main class="flex-grow p-4 lg:p-6 flex flex-col">
+        <label for="htmlInput" class="sr-only">HTML Code Input</label>
+        <textarea id="htmlInput" 
+            class="w-full h-full flex-grow p-4 border border-gray-300 rounded-lg shadow-inner focus:ring-2 focus:ring-green-500 focus:border-green-500 outline-none resize-none font-mono text-sm text-gray-800 bg-white" 
+            placeholder="Apna HTML code yahan paste karein (limit unlimited hai)..."></textarea>
+    </main>
+
+    <!-- Bottom Bar with Generate Button (Left aligned) -->
+    <footer class="bg-white shadow-[0_-2px_10px_rgba(0,0,0,0.05)] p-4 flex justify-start items-center z-10">
+        <button id="generateBtn" class="flex items-center gap-2 bg-green-600 hover:bg-green-700 text-white font-semibold py-2.5 px-6 rounded-lg shadow-md transition-all disabled:opacity-75 disabled:cursor-not-allowed">
+            <span id="btnText">Generate PDF</span>
+            <div id="spinner" class="loader hidden"></div>
+        </button>
+    </footer>
+
+    <script>
+        const pasteBtn = document.getElementById('pasteBtn');
+        const generateBtn = document.getElementById('generateBtn');
+        const htmlInput = document.getElementById('htmlInput');
+        const spinner = document.getElementById('spinner');
+        const btnText = document.getElementById('btnText');
+
+        // 1. Paste Button Logic
+        pasteBtn.addEventListener('click', async () => {
+            try {
+                // Browser se clipboard padhne ki permission mangta hai
+                const text = await navigator.clipboard.readText();
+                htmlInput.value = text;
+            } catch (err) {
+                // Reality check: Kuch browsers/iframes me security ki wajah se button block ho sakta hai
+                alert('Browser ne clipboard block kar diya hai. Kripya textbox me click karke Ctrl+V / Long-press karke Paste karein.');
+            }
+        });
+
+        // 2. Generate PDF Logic
+        generateBtn.addEventListener('click', () => {
+            const code = htmlInput.value.trim();
+            
+            if (!code) {
+                alert('Pehle HTML code enter toh karo!');
+                return;
+            }
+
+            // UI update: Loading state on
+            generateBtn.disabled = true;
+            btnText.textContent = 'Generating...';
+            spinner.classList.remove('hidden');
+
+            // PDF Options
+            const opt = {
+                margin:       10,
+                filename:     'webpage_output.pdf',
+                image:        { type: 'jpeg', quality: 0.98 },
+                html2canvas:  { scale: 2, useCORS: true }, // useCORS true for external images if server allows
+                jsPDF:        { unit: 'mm', format: 'a4', orientation: 'portrait' }
+            };
+
+            // Convert and Download (Direct HTML string pass kiya, hidden div ka jhanjhat khatam)
+            html2pdf().set(opt).from(code).save().then(() => {
+                // Reset UI state after success
+                resetUI();
+            }).catch(err => {
+                console.error('PDF Error:', err);
+                alert('Error aayi PDF banane me. Shayad HTML code me koi gadbadi hai.');
+                resetUI();
+            });
+        });
+
+        function resetUI() {
+            generateBtn.disabled = false;
+            btnText.textContent = 'Generate PDF';
+            spinner.classList.add('hidden');
+        }
+    </script>
+</body>
+</html>
